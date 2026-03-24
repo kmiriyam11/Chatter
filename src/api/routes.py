@@ -99,7 +99,20 @@ async def chat_stream_handler(
         "Content-Type": "text/event-stream"
     }    
     if chat_client is None:
-        raise Exception("Chat client not initialized")
+        async def mock_stream():
+            user_msg = chat_request.messages[-1].content if chat_request.messages else ""
+            mock_reply = (
+                f"Hello! I received your message: \"{user_msg}\"\n\n"
+                "This is a **mock response** because no Azure AI backend is configured. "
+                "To connect to Azure AI, set the `AZURE_EXISTING_AIPROJECT_ENDPOINT` and "
+                "`AZURE_AI_CHAT_DEPLOYMENT_NAME` environment variables.\n\n"
+                "The website is fully functional — once you configure Azure credentials, "
+                "you'll get real AI-powered responses here!"
+            )
+            yield serialize_sse_event({"content": mock_reply, "type": "message"})
+            yield serialize_sse_event({"content": mock_reply, "type": "completed_message"})
+            yield serialize_sse_event({"type": "stream_end"})
+        return StreamingResponse(mock_stream(), headers=headers)
 
     async def response_stream():
         messages = [{"role": message.role, "content": message.content} for message in chat_request.messages]
