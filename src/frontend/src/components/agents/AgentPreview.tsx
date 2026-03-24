@@ -11,7 +11,7 @@ import { AgentIcon } from "./AgentIcon";
 import { SettingsPanel } from "../core/SettingsPanel";
 import { AgentPreviewChatBot } from "./AgentPreviewChatBot";
 import { MenuButton } from "../core/MenuButton/MenuButton";
-import { IChatItem } from "./chatbot/types";
+import { IChatItem, IImageAttachment } from "./chatbot/types";
 
 import styles from "./AgentPreview.module.css";
 
@@ -69,21 +69,35 @@ export function AgentPreview({ agentDetails }: IAgentPreviewProps): ReactNode {
     });
   };
 
-  const onSend = async (message: string) => {
+  const onSend = async (message: string, images?: IImageAttachment[]) => {
     const userMessage: IChatItem = {
       id: `user-${Date.now()}`,
       content: message,
       role: "user",
+      images: images,
       more: { time: new Date().toISOString() },
     };
 
     setMessageList((prev) => [...prev, userMessage]);
 
     try {
-      const messages = [...messageList, userMessage].map((item) => ({
-        role: item.role,
-        content: item.content,
-      }));
+      const messages = [...messageList, userMessage].map((item) => {
+        // Build multimodal content if images are attached
+        if (item.images && item.images.length > 0) {
+          const contentParts: any[] = [];
+          if (item.content) {
+            contentParts.push({ type: "text", text: item.content });
+          }
+          for (const img of item.images) {
+            contentParts.push({
+              type: "image_url",
+              image_url: { url: img.dataUrl, detail: "high" },
+            });
+          }
+          return { role: item.role || "user", content: contentParts };
+        }
+        return { role: item.role || "user", content: item.content };
+      });
       const postData = {messages};
       // IMPORTANT: Add credentials: 'include' if server cookies are critical
       // and if your backend is on the same domain or properly configured for cross-site cookies.
@@ -391,7 +405,7 @@ export function AgentPreview({ agentDetails }: IAgentPreviewProps): ReactNode {
                 <Caption1 className={styles.agentName}>
                   {agentDetails.name}
                 </Caption1>
-                <Title2>How can I help you today?</Title2>
+                <Title2>Upload a radiology image for analysis</Title2>
               </div>
             )}
             <AgentPreviewChatBot
