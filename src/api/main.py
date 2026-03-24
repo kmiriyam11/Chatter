@@ -22,6 +22,15 @@ enable_trace = False
 
 @contextlib.asynccontextmanager
 async def lifespan(app: fastapi.FastAPI):
+    # If Azure credentials are not configured, run in mock mode
+    if not os.getenv("AZURE_EXISTING_AIPROJECT_ENDPOINT"):
+        logger.info("Running in mock mode - no Azure credentials configured")
+        app.state.chat = None
+        app.state.search_index_manager = None
+        app.state.chat_model = "mock"
+        yield
+        return
+
     azure_credential: Union[AzureDeveloperCliCredential, ManagedIdentityCredential]
     if not os.getenv("RUNNING_IN_PRODUCTION"):
         if tenant_id := os.getenv("AZURE_TENANT_ID"):
