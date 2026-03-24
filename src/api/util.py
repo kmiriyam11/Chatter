@@ -41,8 +41,14 @@ def get_logger(name: str,
     return logger
 
 
+class ContentPart(pydantic.BaseModel):
+    type: str  # "text" or "image_url"
+    text: Optional[str] = None
+    image_url: Optional[dict] = None
+
+
 class Message(pydantic.BaseModel):
-    content: str
+    content: str | list[ContentPart]
     role: str = "user"
 
 

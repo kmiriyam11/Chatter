@@ -25,6 +25,14 @@ export interface IFileEntity {
   isRemote?: boolean;
 }
 
+export interface IImageAttachment {
+  id: string;
+  dataUrl: string;
+  filename: string;
+  contentType: string;
+  size: number;
+}
+
 export interface IChatItem {
   id: string;
   role?: string;
@@ -34,6 +42,7 @@ export interface IChatItem {
   fileReferences?: Map<string, any>;
   duration?: number;
   message_files?: IFileEntity[];
+  images?: IImageAttachment[];
   usageInfo?: {
     prompt_tokens: number;
     completion_tokens: number;
@@ -45,7 +54,7 @@ export interface IChatItem {
 }
 
 export interface ChatInputProps {
-  onSubmit: (message: string) => void;
+  onSubmit: (message: string, images?: IImageAttachment[]) => void;
   isGenerating: boolean;
   currentUserMessage?: string;
 }
@@ -67,7 +76,7 @@ export interface IUserMessageProps {
 export interface ChatContextType {
   messageList: IChatItem[];
   isResponding: boolean;
-  onSend: (message: string) => void;
+  onSend: (message: string, images?: IImageAttachment[]) => void;
 }
 
 export interface AgentPreviewChatBotProps {
